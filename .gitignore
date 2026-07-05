@@ -1,0 +1,18 @@
+.DS_Store
+DerivedData/
+build/
+Build/
+*.app/
+*.dSYM/
+*.xcuserstate
+xcuserdata/
+J-Input MMVP.xcodeproj/project.xcworkspace/xcuserdata/
+J-Input MMVP.xcodeproj/xcuserdata/
+
+# Local secrets and signing material
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.mobileprovision
