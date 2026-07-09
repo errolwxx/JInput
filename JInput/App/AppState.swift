@@ -27,12 +27,12 @@ final class AppState: ObservableObject {
 
     init(
         settings: AppSettings,
-        keychain: KeychainStore = .shared,
+        keychain: KeychainStore? = nil,
         notifications: NotificationManager = .shared
     ) {
         let clipboard = ClipboardManager()
         self.settings = settings
-        self.keychain = keychain
+        self.keychain = keychain ?? .shared
         self.clipboard = clipboard
         self.textProvider = AccessibilityTextProvider(clipboard: clipboard)
         self.hotkeyManager = GlobalHotkeyManager()
@@ -61,7 +61,9 @@ final class AppState: ObservableObject {
             logger.error("Global hotkey registration failed")
         }
 
-        Task { await notifications.requestAuthorization() }
+        if settings.notificationsEnabled {
+            Task { await notifications.requestAuthorization() }
+        }
     }
 
     func translateSelection() {
@@ -100,16 +102,12 @@ final class AppState: ObservableObject {
                 throw AccessibilityTextProviderError.permissionDenied
             }
 
-            guard let apiKey = try keychain.readAPIKey(), !apiKey.isEmpty else {
-                throw OpenAIClientError.missingAPIKey
-            }
+            let client = try makeTranslationClient()
 
             let selectedText = try await textProvider.selectedText()
             statusMessage = "Translating…"
 
-            let service = TranslationService(
-                client: OpenAIClient(apiKey: apiKey, model: settings.model)
-            )
+            let service = TranslationService(client: client)
             let translatedText = try await service.translateToJapanese(
                 text: selectedText.text,
                 tone: settings.defaultTone
@@ -128,14 +126,14 @@ final class AppState: ObservableObject {
                     )
                     statusMessage = "Translated and replaced selection"
                     operationState = .success
-                    notifications.show(
+                    showNotification(
                         title: "Translated to Japanese",
                         body: "The selected text was replaced."
                     )
                 } catch {
                     statusMessage = error.localizedDescription
                     operationState = .success
-                    notifications.show(
+                    showNotification(
                         title: "Translated and copied",
                         body: error.localizedDescription
                     )
@@ -143,7 +141,7 @@ final class AppState: ObservableObject {
             } else {
                 statusMessage = "Translated and copied"
                 operationState = .success
-                notifications.show(
+                showNotification(
                     title: "Translated to Japanese",
                     body: "The result was copied to the clipboard."
                 )
@@ -153,13 +151,35 @@ final class AppState: ObservableObject {
         }
     }
 
+    private func makeTranslationClient() throws -> any JapaneseTranslationClient {
+        switch settings.connectionMode {
+        case .directOpenAI:
+            guard let apiKey = try keychain.readAPIKey(), !apiKey.isEmpty else {
+                throw OpenAIClientError.missingAPIKey
+            }
+            return OpenAIClient(apiKey: apiKey, model: settings.model)
+        case .httpsProxy:
+            let proxyToken = try keychain.readProxyToken() ?? ""
+            return try ProxyClient(
+                proxyURL: settings.proxyURL,
+                token: proxyToken,
+                model: settings.model
+            )
+        }
+    }
+
     private func reportError(_ error: Error) {
         let message = (error as? LocalizedError)?.errorDescription
             ?? error.localizedDescription
         statusMessage = message
         operationState = .failure
         logger.error("Translation failed: \(String(reflecting: type(of: error)), privacy: .public)")
-        notifications.show(title: "J-Input error", body: message)
+        showNotification(title: "J-Input error", body: message)
+    }
+
+    private func showNotification(title: String, body: String) {
+        guard settings.notificationsEnabled else { return }
+        notifications.show(title: title, body: body)
     }
 }
 

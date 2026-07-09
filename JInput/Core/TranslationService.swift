@@ -1,7 +1,15 @@
 import Foundation
 
+protocol JapaneseTranslationClient {
+    func translateToJapanese(
+        text: String,
+        tone: Tone,
+        glossary: [String: String]
+    ) async throws -> String
+}
+
 struct TranslationService {
-    let client: OpenAIClient
+    let client: any JapaneseTranslationClient
 
     func translateToJapanese(
         text: String,
@@ -13,10 +21,10 @@ struct TranslationService {
             throw TranslationServiceError.emptyInput
         }
 
-        let prompt = PromptBuilder.build(text: trimmedText, tone: tone, glossary: glossary)
-        return try await client.generateText(
-            instructions: prompt.instructions,
-            input: prompt.input
+        return try await client.translateToJapanese(
+            text: trimmedText,
+            tone: tone,
+            glossary: glossary
         )
     }
 }

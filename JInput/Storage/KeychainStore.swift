@@ -6,17 +6,40 @@ final class KeychainStore {
     static let shared = KeychainStore()
 
     private let service: String
-    private let account = "openai-api-key"
-    private var cachedAPIKey: String?
-    private var hasLoadedAPIKey = false
+    private var cachedSecrets: [String: String] = [:]
+    private var loadedAccounts = Set<String>()
 
     init(service: String = Bundle.main.bundleIdentifier ?? "JInput.MMVP") {
         self.service = service
     }
 
     func readAPIKey() throws -> String? {
-        if hasLoadedAPIKey {
-            return cachedAPIKey
+        try readSecret(account: Accounts.openAIAPIKey)
+    }
+
+    func saveAPIKey(_ apiKey: String) throws {
+        try saveSecret(apiKey, account: Accounts.openAIAPIKey)
+    }
+
+    func deleteAPIKey() throws {
+        try deleteSecret(account: Accounts.openAIAPIKey)
+    }
+
+    func readProxyToken() throws -> String? {
+        try readSecret(account: Accounts.proxyToken)
+    }
+
+    func saveProxyToken(_ token: String) throws {
+        try saveSecret(token, account: Accounts.proxyToken)
+    }
+
+    func deleteProxyToken() throws {
+        try deleteSecret(account: Accounts.proxyToken)
+    }
+
+    private func readSecret(account: String) throws -> String? {
+        if loadedAccounts.contains(account) {
+            return cachedSecrets[account]
         }
 
         let query: [String: Any] = [
@@ -31,8 +54,8 @@ final class KeychainStore {
         let status = SecItemCopyMatching(query as CFDictionary, &item)
 
         if status == errSecItemNotFound {
-            cachedAPIKey = nil
-            hasLoadedAPIKey = true
+            cachedSecrets.removeValue(forKey: account)
+            loadedAccounts.insert(account)
             return nil
         }
         guard status == errSecSuccess else {
@@ -45,19 +68,19 @@ final class KeychainStore {
             throw KeychainError.invalidData
         }
 
-        cachedAPIKey = value
-        hasLoadedAPIKey = true
+        cachedSecrets[account] = value
+        loadedAccounts.insert(account)
         return value
     }
 
-    func saveAPIKey(_ apiKey: String) throws {
-        let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmedKey.isEmpty {
-            try deleteAPIKey()
+    private func saveSecret(_ secret: String, account: String) throws {
+        let trimmedSecret = secret.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedSecret.isEmpty {
+            try deleteSecret(account: account)
             return
         }
 
-        let data = Data(trimmedKey.utf8)
+        let data = Data(trimmedSecret.utf8)
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -70,8 +93,8 @@ final class KeychainStore {
 
         let updateStatus = SecItemUpdate(query as CFDictionary, update as CFDictionary)
         if updateStatus == errSecSuccess {
-            cachedAPIKey = trimmedKey
-            hasLoadedAPIKey = true
+            cachedSecrets[account] = trimmedSecret
+            loadedAccounts.insert(account)
             return
         }
         guard updateStatus == errSecItemNotFound else {
@@ -85,11 +108,11 @@ final class KeychainStore {
         guard addStatus == errSecSuccess else {
             throw KeychainError.unhandledStatus(addStatus)
         }
-        cachedAPIKey = trimmedKey
-        hasLoadedAPIKey = true
+        cachedSecrets[account] = trimmedSecret
+        loadedAccounts.insert(account)
     }
 
-    func deleteAPIKey() throws {
+    private func deleteSecret(account: String) throws {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -99,8 +122,15 @@ final class KeychainStore {
         guard status == errSecSuccess || status == errSecItemNotFound else {
             throw KeychainError.unhandledStatus(status)
         }
-        cachedAPIKey = nil
-        hasLoadedAPIKey = true
+        cachedSecrets.removeValue(forKey: account)
+        loadedAccounts.insert(account)
+    }
+}
+
+private extension KeychainStore {
+    enum Accounts {
+        static let openAIAPIKey = "openai-api-key"
+        static let proxyToken = "proxy-token"
     }
 }
 

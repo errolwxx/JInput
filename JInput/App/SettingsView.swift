@@ -3,11 +3,15 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var settings: AppSettings
 
+    @State private var connectionMode: ConnectionMode = .directOpenAI
     @State private var apiKey = ""
+    @State private var proxyURL = ""
+    @State private var proxyToken = ""
     @State private var tone: Tone = .natural
     @State private var modelChoice: ModelChoice = .gpt54Mini
     @State private var customModel = ""
     @State private var autoPasteEnabled = false
+    @State private var notificationsEnabled = false
     @State private var saveMessage = ""
     @State private var accessibilityTrusted = AccessibilityTextProvider.isTrusted
 
@@ -15,13 +19,39 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("OpenAI") {
-                SecureField("API key", text: $apiKey)
-                    .textContentType(.password)
-                Text("Saved in macOS Keychain. It is never written to UserDefaults.")
+            Section("Connection") {
+                Picker("Mode", selection: $connectionMode) {
+                    ForEach(ConnectionMode.allCases) { mode in
+                        Text(mode.displayName).tag(mode)
+                    }
+                }
+
+                Text(connectionMode.helpText)
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
+                if connectionMode == .directOpenAI {
+                    SecureField("OpenAI API key", text: $apiKey)
+                        .textContentType(.password)
+                    Text("Saved in macOS Keychain. It is never written to UserDefaults.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    TextField("Proxy URL", text: $proxyURL)
+                        .textContentType(.URL)
+                    SecureField("Proxy token", text: $proxyToken)
+                        .textContentType(.password)
+                    Text("In proxy mode, this Mac does not need your OpenAI API key.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+
+                    Button("Remove saved direct OpenAI API key from this Mac") {
+                        removeDirectAPIKey()
+                    }
+                }
+            }
+
+            Section("Model") {
                 Picker("Model", selection: $modelChoice) {
                     ForEach(ModelChoice.allCases) { choice in
                         Text(choice.displayName).tag(choice)
@@ -47,6 +77,11 @@ struct SettingsView: View {
 
                 Toggle("Automatically replace selected text", isOn: $autoPasteEnabled)
                 Text("Auto Paste is skipped if the active app changes while the translation is running.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Toggle("Show notifications", isOn: $notificationsEnabled)
+                Text("Notifications are silent. When disabled, status is only shown in the menu.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -82,11 +117,16 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 500, height: 480)
+        .frame(width: 540, height: 560)
         .onAppear(perform: load)
+        .onChange(of: connectionMode) { _, newMode in
+            loadSecret(for: newMode)
+        }
     }
 
     private func load() {
+        connectionMode = settings.connectionMode
+        proxyURL = settings.proxyURL
         tone = settings.defaultTone
         if let savedChoice = ModelChoice(rawValue: settings.model) {
             modelChoice = savedChoice
@@ -96,10 +136,20 @@ struct SettingsView: View {
             customModel = settings.model
         }
         autoPasteEnabled = settings.autoPasteEnabled
+        notificationsEnabled = settings.notificationsEnabled
         accessibilityTrusted = AccessibilityTextProvider.isTrusted
 
+        loadSecret(for: connectionMode)
+    }
+
+    private func loadSecret(for mode: ConnectionMode) {
         do {
-            apiKey = try keychain.readAPIKey() ?? ""
+            switch mode {
+            case .directOpenAI:
+                apiKey = try keychain.readAPIKey() ?? ""
+            case .httpsProxy:
+                proxyToken = try keychain.readProxyToken() ?? ""
+            }
             saveMessage = ""
         } catch {
             saveMessage = error.localizedDescription
@@ -113,14 +163,43 @@ struct SettingsView: View {
             return
         }
 
+        if connectionMode == .httpsProxy,
+           proxyURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            saveMessage = "Enter a proxy URL"
+            return
+        }
+        if connectionMode == .httpsProxy,
+           proxyToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            saveMessage = "Enter a proxy token"
+            return
+        }
+
         do {
-            try keychain.saveAPIKey(apiKey)
+            switch connectionMode {
+            case .directOpenAI:
+                try keychain.saveAPIKey(apiKey)
+            case .httpsProxy:
+                try keychain.saveProxyToken(proxyToken)
+            }
             settings.update(
+                connectionMode: connectionMode,
                 tone: tone,
                 model: selectedModel,
-                autoPasteEnabled: autoPasteEnabled
+                autoPasteEnabled: autoPasteEnabled,
+                notificationsEnabled: notificationsEnabled,
+                proxyURL: proxyURL
             )
             saveMessage = "Saved"
+        } catch {
+            saveMessage = error.localizedDescription
+        }
+    }
+
+    private func removeDirectAPIKey() {
+        do {
+            try keychain.deleteAPIKey()
+            apiKey = ""
+            saveMessage = "Removed direct API key"
         } catch {
             saveMessage = error.localizedDescription
         }

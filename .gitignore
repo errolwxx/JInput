@@ -16,3 +16,14 @@ J-Input MMVP.xcodeproj/xcuserdata/
 *.pem
 *.p12
 *.mobileprovision
+*.key
+*.cer
+*.crt
+*.p8
+
+# JavaScript / Cloudflare Worker local state
+node_modules/
+worker/node_modules/
+worker/.wrangler/
+.dev.vars
+worker/.dev.vars

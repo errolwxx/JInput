@@ -23,6 +23,7 @@
 		A1000000000000000000000E /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000E /* NotificationManager.swift */; };
 		A1000000000000000000000F /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000F /* KeychainStore.swift */; };
 		A10000000000000000000010 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* AppSettings.swift */; };
+		A10000000000000000000011 /* ProxyClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* ProxyClient.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -44,6 +45,7 @@
 		B10000000000000000000010 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
 		B10000000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B10000000000000000000012 /* J-Input MMVP.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "J-Input MMVP.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000013 /* ProxyClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyClient.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -95,6 +97,7 @@
 				B10000000000000000000006 /* TranslationResult.swift */,
 				B10000000000000000000007 /* PromptBuilder.swift */,
 				B10000000000000000000008 /* OpenAIClient.swift */,
+				B10000000000000000000013 /* ProxyClient.swift */,
 				B10000000000000000000009 /* TranslationService.swift */,
 			);
 			path = Core;
@@ -221,6 +224,7 @@
 				A1000000000000000000000E /* NotificationManager.swift in Sources */,
 				A1000000000000000000000F /* KeychainStore.swift in Sources */,
 				A10000000000000000000010 /* AppSettings.swift in Sources */,
+				A10000000000000000000011 /* ProxyClient.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

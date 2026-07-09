@@ -84,6 +84,20 @@ struct OpenAIClient {
     }
 }
 
+extension OpenAIClient: JapaneseTranslationClient {
+    func translateToJapanese(
+        text: String,
+        tone: Tone,
+        glossary: [String: String]
+    ) async throws -> String {
+        let prompt = PromptBuilder.build(text: text, tone: tone, glossary: glossary)
+        return try await generateText(
+            instructions: prompt.instructions,
+            input: prompt.input
+        )
+    }
+}
+
 private extension OpenAIClient {
     struct RequestBody: Encodable {
         let model: String

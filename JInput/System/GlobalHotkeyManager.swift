@@ -59,7 +59,7 @@ final class GlobalHotkeyManager {
             throw GlobalHotkeyError.registrationFailed(status: handlerStatus)
         }
 
-        var hotKeyID = EventHotKeyID(
+        let hotKeyID = EventHotKeyID(
             signature: Self.signature,
             id: Self.identifier
         )
