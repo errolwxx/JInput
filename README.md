@@ -55,6 +55,41 @@ Then open J-Input settings on the target Mac, choose **HTTPS Proxy**, and enter:
 
 The Worker is deliberately not a general OpenAI passthrough. It only accepts `POST /v1/translate`, checks a bearer token, limits text length, uses a tone/model allowlist, builds the prompt server-side, and does not log user text.
 
+## iOS keyboard MMVP
+
+The repo also contains an early iOS companion app plus a custom keyboard extension:
+
+- `J-Input  iOS`: stores the proxy URL, proxy token, default tone, and model.
+- `JInputKeyboard`: a small keyboard panel with a **剪贴板 → 日语** button.
+
+The iOS flow is intentionally clipboard-based:
+
+1. Type Chinese in Slack, a contact form, chat, or another text field.
+2. Select the text and copy it.
+3. Switch to the `JInputKeyboard` keyboard.
+4. Tap **剪贴板 → 日语**.
+5. The keyboard calls your Worker, inserts the Japanese result, and also copies the result to the clipboard.
+
+The keyboard requires iOS **Allow Full Access** because third-party keyboards need open access for network requests and shared settings.
+
+To run on an iPhone:
+
+1. Open the project in Xcode.
+2. Select the **J-Input  iOS** scheme.
+3. Confirm Signing & Capabilities for both the iOS app and `JInputKeyboard`.
+4. Ensure both targets use the App Group:
+
+   ```text
+   group.io.github.errolwxx.JInput
+   ```
+
+5. Run the iOS app on your iPhone.
+6. In the iOS app, save your Worker URL and proxy token.
+7. On iPhone: **Settings → General → Keyboard → Keyboards → Add New Keyboard → JInputKeyboard**.
+8. Open `JInputKeyboard` in the keyboard list and enable **Allow Full Access**.
+
+The iOS app stores only the proxy token in the App Group UserDefaults for this MMVP. It does not store an OpenAI API key.
+
 ## MMVP limitations
 
 - Copy-disabled views, secure text fields, remote desktops, and apps with unusual clipboard behavior may not expose selected text.
@@ -62,6 +97,7 @@ The Worker is deliberately not a general OpenAI passthrough. It only accepts `PO
 - The global shortcut is fixed to ⌘⇧J in this version.
 - There is no history, glossary UI, account system, backend, or cloud sync.
 - Proxy mode still sends selected text through your Cloudflare Worker and then to OpenAI. It avoids putting the OpenAI API key on the Mac, but it is not an offline/private-on-device mode.
+- iOS cannot provide a global “selected text → replace with Japanese” menu item across all apps. The keyboard extension uses the clipboard as the most practical MMVP trigger.
 
 ## License
 
