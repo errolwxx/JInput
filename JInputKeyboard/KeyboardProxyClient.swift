@@ -9,7 +9,7 @@ struct KeyboardTranslationRequest {
 }
 
 struct KeyboardProxyClient {
-    func translate(_ translationRequest: KeyboardTranslationRequest) async throws -> String {
+    func translate(_ translationRequest: KeyboardTranslationRequest) async throws -> KeyboardTranslationResponse {
         let endpoint = try endpoint(from: translationRequest.proxyURL)
         let token = translationRequest.proxyToken.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !token.isEmpty else { throw KeyboardProxyError.missingToken }
@@ -47,7 +47,10 @@ struct KeyboardProxyClient {
                 throw KeyboardProxyError.emptyResponse
             }
 
-            return translatedText
+            return KeyboardTranslationResponse(
+                text: translatedText,
+                readingKana: responseBody?.readingKana?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            )
         } catch let error as KeyboardProxyError {
             throw error
         } catch let error as URLError {
@@ -82,6 +85,11 @@ struct KeyboardProxyClient {
     }
 }
 
+struct KeyboardTranslationResponse {
+    let text: String
+    let readingKana: String
+}
+
 private extension KeyboardProxyClient {
     struct RequestBody: Encodable {
         let text: String
@@ -91,6 +99,7 @@ private extension KeyboardProxyClient {
 
     struct ResponseBody: Decodable {
         let text: String?
+        let readingKana: String?
         let error: String?
     }
 }

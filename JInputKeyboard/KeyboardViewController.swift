@@ -13,6 +13,11 @@ final class KeyboardViewController: UIInputViewController {
     private var currentTone: KeyboardTone = .business
     private var isConverting = false
     private var deleteRepeatTimer: Timer?
+    private var lastStatusLine = ""
+    private var lastReadingKana = ""
+    private var isReadingExpanded = false
+
+    private let collapsedReadingLimit = 28
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -41,6 +46,8 @@ final class KeyboardViewController: UIInputViewController {
         statusLabel.font = .preferredFont(forTextStyle: .footnote)
         statusLabel.textColor = .secondaryLabel
         statusLabel.numberOfLines = 2
+        statusLabel.isUserInteractionEnabled = true
+        statusLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(toggleReadingExpansion)))
 
         convertButton.setTitle("剪贴板 → 日语", for: .normal)
         convertButton.titleLabel?.font = .boldSystemFont(ofSize: 20)
@@ -114,9 +121,9 @@ final class KeyboardViewController: UIInputViewController {
         toneControl.selectedSegmentIndex = KeyboardTone.allCases.firstIndex(of: currentTone) ?? 0
 
         if settings.proxyURL.isEmpty || settings.proxyToken.isEmpty {
-            statusLabel.text = "Open J-Input iOS and save proxy settings first."
+            updateStatus("Open J-Input iOS and save proxy settings first.", clearReading: true)
         } else {
-            statusLabel.text = "Ready · Tone: \(currentTone.displayName)"
+            updateStatus("Ready · Tone: \(currentTone.displayName)")
         }
     }
 
@@ -125,7 +132,7 @@ final class KeyboardViewController: UIInputViewController {
         guard KeyboardTone.allCases.indices.contains(selectedIndex) else { return }
         currentTone = KeyboardTone.allCases[selectedIndex]
         settingsStore.saveTone(currentTone)
-        statusLabel.text = "Tone: \(currentTone.displayName)"
+        updateStatus("Tone: \(currentTone.displayName)")
     }
 
     @objc private func convertPasteboard() {
@@ -133,20 +140,20 @@ final class KeyboardViewController: UIInputViewController {
 
         let settings = settingsStore.load()
         guard !settings.proxyURL.isEmpty, !settings.proxyToken.isEmpty else {
-            statusLabel.text = "Missing proxy settings."
+            updateStatus("Missing proxy settings.", clearReading: true)
             return
         }
 
         guard let sourceText = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
               !sourceText.isEmpty
         else {
-            statusLabel.text = "Clipboard is empty."
+            updateStatus("Clipboard is empty.", clearReading: true)
             return
         }
 
         isConverting = true
         setControlsEnabled(false)
-        statusLabel.text = "Converting · Tone: \(currentTone.displayName)"
+        updateStatus("Converting · Tone: \(currentTone.displayName)", clearReading: true)
 
         let request = KeyboardTranslationRequest(
             proxyURL: settings.proxyURL,
@@ -159,17 +166,22 @@ final class KeyboardViewController: UIInputViewController {
         Task { [weak self] in
             guard let self else { return }
             do {
-                let translatedText = try await client.translate(request)
+                let result = try await client.translate(request)
                 await MainActor.run {
-                    UIPasteboard.general.string = translatedText
-                    self.textDocumentProxy.insertText(translatedText)
-                    self.statusLabel.text = "Inserted · Tone: \(self.currentTone.displayName)"
+                    UIPasteboard.general.string = result.text
+                    self.textDocumentProxy.insertText(result.text)
+                    self.lastReadingKana = result.readingKana
+                    self.isReadingExpanded = false
+                    self.updateStatus("Inserted · Tone: \(self.currentTone.displayName)")
                     self.isConverting = false
                     self.setControlsEnabled(true)
                 }
             } catch {
                 await MainActor.run {
-                    self.statusLabel.text = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                    self.updateStatus(
+                        (error as? LocalizedError)?.errorDescription ?? error.localizedDescription,
+                        clearReading: true
+                    )
                     self.isConverting = false
                     self.setControlsEnabled(true)
                 }
@@ -194,9 +206,44 @@ final class KeyboardViewController: UIInputViewController {
         deleteRepeatTimer = nil
     }
 
+    @objc private func toggleReadingExpansion() {
+        guard !lastReadingKana.isEmpty else { return }
+        isReadingExpanded.toggle()
+        renderStatus()
+    }
+
     @objc private func sendReturn() {
         textDocumentProxy.insertText("\n")
-        statusLabel.text = "Return inserted."
+        updateStatus("Return inserted.")
+    }
+
+    private func updateStatus(_ line: String, clearReading: Bool = false) {
+        lastStatusLine = line
+        if clearReading {
+            lastReadingKana = ""
+            isReadingExpanded = false
+        }
+        renderStatus()
+    }
+
+    private func renderStatus() {
+        let readingLine = readingDisplayText()
+        statusLabel.numberOfLines = isReadingExpanded ? 0 : 2
+        if readingLine.isEmpty {
+            statusLabel.text = lastStatusLine
+        } else {
+            statusLabel.text = "\(lastStatusLine)\n読み: \(readingLine)"
+        }
+    }
+
+    private func readingDisplayText() -> String {
+        guard !lastReadingKana.isEmpty else { return "" }
+        if isReadingExpanded || lastReadingKana.count <= collapsedReadingLimit {
+            return lastReadingKana
+        }
+
+        let endIndex = lastReadingKana.index(lastReadingKana.startIndex, offsetBy: collapsedReadingLimit)
+        return "\(lastReadingKana[..<endIndex])..."
     }
 
     private func setControlsEnabled(_ enabled: Bool) {

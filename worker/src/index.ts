@@ -56,13 +56,13 @@ export default {
 
       const payload = await readTranslateRequest(request);
       const openAIResponse = await callOpenAI(payload, env);
-      const translatedText = extractOutputText(openAIResponse).trim();
+      const result = parseTranslationResult(extractOutputText(openAIResponse));
 
-      if (!translatedText) {
+      if (!result.text) {
         return json({ error: "OpenAI returned an empty translation" }, 502);
       }
 
-      return json({ text: translatedText });
+      return json(result);
     } catch (error) {
       if (error instanceof RequestError) {
         return json({ error: error.message }, error.status);
@@ -225,8 +225,14 @@ function buildInstructions(tone: Tone, glossary: Record<string, string>) {
   return `You are a Japanese writing assistant.
 Convert the user's text into natural Japanese that can be sent directly in chat, email, or work communication.
 
+Return a JSON object only, with this exact shape:
+{
+  "text": "自然な日本語の本文",
+  "readingKana": "本文の読み方をかなで書いたもの"
+}
+
 Rules:
-- Output Japanese only.
+- Do not output markdown.
 - Do not explain.
 - Do not add quotation marks.
 - Do not output multiple versions.
@@ -234,9 +240,46 @@ Rules:
 - If the source text is Chinese, English, or mixed, infer the intended meaning and produce natural Japanese.
 - Do not over-translate technical terms.
 - Match the requested tone.
+- In readingKana, write the reading of text primarily in hiragana.
+- Preserve URLs, email addresses, product names, company names, and technical terms in readingKana if a natural kana reading is unclear.
+- Keep readingKana aligned with text. Do not add meanings, notes, or explanations.
 
 Tone: ${tone}
 Tone guidance: ${toneGuidance[tone]}${glossarySection}`;
+}
+
+function parseTranslationResult(rawOutput: string) {
+  const output = rawOutput.trim();
+  if (!output) {
+    return { text: "", readingKana: "" };
+  }
+
+  const jsonText = extractJsonObjectText(output);
+  if (jsonText) {
+    try {
+      const parsed: unknown = JSON.parse(jsonText);
+      if (isRecord(parsed)) {
+        const text = typeof parsed.text === "string" ? parsed.text.trim() : "";
+        const readingKana = typeof parsed.readingKana === "string" ? parsed.readingKana.trim() : "";
+        if (text) {
+          return { text, readingKana };
+        }
+      }
+    } catch {
+      // Fall back to the raw output below.
+    }
+  }
+
+  return { text: output, readingKana: "" };
+}
+
+function extractJsonObjectText(value: string) {
+  const start = value.indexOf("{");
+  const end = value.lastIndexOf("}");
+  if (start === -1 || end === -1 || end <= start) {
+    return undefined;
+  }
+  return value.slice(start, end + 1);
 }
 
 function extractOutputText(body: unknown): string {
