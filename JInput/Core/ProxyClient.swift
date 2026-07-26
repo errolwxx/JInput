@@ -21,7 +21,8 @@ struct ProxyClient: JapaneseTranslationClient {
     func translateToJapanese(
         text: String,
         tone: Tone,
-        glossary: [String: String] = [:]
+        glossary: [String: String] = [:],
+        customSceneInstruction: String = ""
     ) async throws -> String {
         guard !token.isEmpty else { throw ProxyClientError.missingToken }
         guard !model.isEmpty else { throw ProxyClientError.missingModel }
@@ -36,7 +37,8 @@ struct ProxyClient: JapaneseTranslationClient {
                 text: text,
                 tone: tone.rawValue,
                 model: model,
-                glossary: glossary.isEmpty ? nil : glossary
+                glossary: glossary.isEmpty ? nil : glossary,
+                customSceneInstruction: CustomSceneInstruction.normalized(customSceneInstruction).nilIfEmpty
             )
         )
 
@@ -78,6 +80,7 @@ private extension ProxyClient {
         let tone: String
         let model: String
         let glossary: [String: String]?
+        let customSceneInstruction: String?
     }
 
     struct ResponseBody: Decodable {
@@ -110,6 +113,12 @@ private extension ProxyClient {
             throw ProxyClientError.invalidURL
         }
         return url
+    }
+}
+
+private extension String {
+    var nilIfEmpty: String? {
+        isEmpty ? nil : self
     }
 }
 

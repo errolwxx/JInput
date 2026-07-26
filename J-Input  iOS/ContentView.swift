@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var tone: KeyboardTone = .business
     @State private var modelChoice: IOSModelChoice = .gpt54Mini
     @State private var customModel = ""
+    @State private var customSceneInstruction = ""
     @State private var statusMessage = ""
 
     private let settings = SharedKeyboardSettings()
@@ -48,6 +49,17 @@ struct ContentView: View {
                     }
                 }
 
+                Section("Custom Scene") {
+                    TextEditor(text: $customSceneInstruction)
+                        .frame(minHeight: 96)
+                        .textInputAutocapitalization(.sentences)
+                        .autocorrectionDisabled()
+
+                    Text("Optional. Describe the context you want J-Input to adapt to, such as Mercari replies, technical docs, PR comments, or Slack messages. Max \(SharedKeyboardSettings.maxCustomSceneInstructionLength) characters.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("Enable Keyboard") {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("1. Open iOS Settings")
@@ -85,6 +97,7 @@ struct ContentView: View {
         proxyURL = stored.proxyURL
         proxyToken = stored.proxyToken
         tone = stored.tone
+        customSceneInstruction = stored.customSceneInstruction
 
         if let choice = IOSModelChoice(rawValue: stored.model) {
             modelChoice = choice
@@ -118,7 +131,8 @@ struct ContentView: View {
             proxyURL: trimmedURL,
             proxyToken: trimmedToken,
             tone: tone,
-            model: trimmedModel
+            model: trimmedModel,
+            customSceneInstruction: customSceneInstruction
         )
         statusMessage = "Saved"
     }

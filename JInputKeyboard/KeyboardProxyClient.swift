@@ -6,6 +6,7 @@ struct KeyboardTranslationRequest {
     let text: String
     let tone: KeyboardTone
     let model: String
+    let customSceneInstruction: String
 }
 
 struct KeyboardProxyClient {
@@ -23,7 +24,10 @@ struct KeyboardProxyClient {
             RequestBody(
                 text: translationRequest.text,
                 tone: translationRequest.tone.rawValue,
-                model: translationRequest.model
+                model: translationRequest.model,
+                customSceneInstruction: SharedKeyboardSettings.normalizedCustomSceneInstruction(
+                    translationRequest.customSceneInstruction
+                ).nilIfEmpty
             )
         )
 
@@ -95,12 +99,19 @@ private extension KeyboardProxyClient {
         let text: String
         let tone: String
         let model: String
+        let customSceneInstruction: String?
     }
 
     struct ResponseBody: Decodable {
         let text: String?
         let readingKana: String?
         let error: String?
+    }
+}
+
+private extension String {
+    var nilIfEmpty: String? {
+        isEmpty ? nil : self
     }
 }
 

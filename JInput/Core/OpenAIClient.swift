@@ -88,9 +88,15 @@ extension OpenAIClient: JapaneseTranslationClient {
     func translateToJapanese(
         text: String,
         tone: Tone,
-        glossary: [String: String]
+        glossary: [String: String],
+        customSceneInstruction: String
     ) async throws -> String {
-        let prompt = PromptBuilder.build(text: text, tone: tone, glossary: glossary)
+        let prompt = PromptBuilder.build(
+            text: text,
+            tone: tone,
+            glossary: glossary,
+            customSceneInstruction: customSceneInstruction
+        )
         return try await generateText(
             instructions: prompt.instructions,
             input: prompt.input

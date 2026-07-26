@@ -110,7 +110,8 @@ final class AppState: ObservableObject {
             let service = TranslationService(client: client)
             let translatedText = try await service.translateToJapanese(
                 text: selectedText.text,
-                tone: settings.defaultTone
+                tone: settings.defaultTone,
+                customSceneInstruction: settings.customSceneInstruction
             )
 
             guard clipboard.write(translatedText) else {

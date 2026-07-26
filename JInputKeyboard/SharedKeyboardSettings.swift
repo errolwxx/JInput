@@ -23,6 +23,7 @@ enum KeyboardTone: String, CaseIterable, Codable, Identifiable {
 struct SharedKeyboardSettings {
     static let appGroupIdentifier = "group.io.github.errolwxx.JInput"
     static let defaultModel = "gpt-5.4-mini"
+    static let maxCustomSceneInstructionLength = 1_000
 
     private let defaults: UserDefaults
 
@@ -35,7 +36,10 @@ struct SharedKeyboardSettings {
             proxyURL: defaults.string(forKey: Keys.proxyURL) ?? "",
             proxyToken: defaults.string(forKey: Keys.proxyToken) ?? "",
             tone: KeyboardTone(rawValue: defaults.string(forKey: Keys.tone) ?? "") ?? .business,
-            model: defaults.string(forKey: Keys.model) ?? Self.defaultModel
+            model: defaults.string(forKey: Keys.model) ?? Self.defaultModel,
+            customSceneInstruction: Self.normalizedCustomSceneInstruction(
+                defaults.string(forKey: Keys.customSceneInstruction) ?? ""
+            )
         )
     }
 
@@ -43,11 +47,18 @@ struct SharedKeyboardSettings {
         defaults.set(tone.rawValue, forKey: Keys.tone)
     }
 
+    static func normalizedCustomSceneInstruction(_ value: String) -> String {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count > maxCustomSceneInstructionLength else { return trimmed }
+        return String(trimmed.prefix(maxCustomSceneInstructionLength))
+    }
+
     struct StoredSettings {
         let proxyURL: String
         let proxyToken: String
         let tone: KeyboardTone
         let model: String
+        let customSceneInstruction: String
     }
 }
 
@@ -57,5 +68,6 @@ private extension SharedKeyboardSettings {
         static let proxyToken = "ios.proxyToken"
         static let tone = "ios.tone"
         static let model = "ios.model"
+        static let customSceneInstruction = "ios.customSceneInstruction"
     }
 }

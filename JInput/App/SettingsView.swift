@@ -10,6 +10,7 @@ struct SettingsView: View {
     @State private var tone: Tone = .natural
     @State private var modelChoice: ModelChoice = .gpt54Mini
     @State private var customModel = ""
+    @State private var customSceneInstruction = ""
     @State private var autoPasteEnabled = false
     @State private var notificationsEnabled = false
     @State private var saveMessage = ""
@@ -75,6 +76,16 @@ struct SettingsView: View {
                     }
                 }
 
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Custom scene guidance")
+                    TextEditor(text: $customSceneInstruction)
+                        .font(.body)
+                        .frame(minHeight: 88)
+                    Text("Optional. Describe your context, e.g. Mercari replies, engineering docs, PR comments, or Slack messages. This is capped at \(CustomSceneInstruction.maxLength) characters and cannot override the core output rules.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Toggle("Automatically replace selected text", isOn: $autoPasteEnabled)
                 Text("Auto Paste is skipped if the active app changes while the translation is running.")
                     .font(.caption)
@@ -117,7 +128,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 540, height: 560)
+        .frame(width: 540, height: 660)
         .onAppear(perform: load)
         .onChange(of: connectionMode) { _, newMode in
             loadSecret(for: newMode)
@@ -127,6 +138,7 @@ struct SettingsView: View {
     private func load() {
         connectionMode = settings.connectionMode
         proxyURL = settings.proxyURL
+        customSceneInstruction = settings.customSceneInstruction
         tone = settings.defaultTone
         if let savedChoice = ModelChoice(rawValue: settings.model) {
             modelChoice = savedChoice
@@ -187,7 +199,8 @@ struct SettingsView: View {
                 model: selectedModel,
                 autoPasteEnabled: autoPasteEnabled,
                 notificationsEnabled: notificationsEnabled,
-                proxyURL: proxyURL
+                proxyURL: proxyURL,
+                customSceneInstruction: customSceneInstruction
             )
             saveMessage = "Saved"
         } catch {

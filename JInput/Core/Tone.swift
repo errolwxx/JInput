@@ -34,3 +34,13 @@ enum Tone: String, CaseIterable, Codable, Identifiable {
         }
     }
 }
+
+enum CustomSceneInstruction {
+    static let maxLength = 1_000
+
+    static func normalized(_ value: String) -> String {
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count > maxLength else { return trimmed }
+        return String(trimmed.prefix(maxLength))
+    }
+}

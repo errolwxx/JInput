@@ -29,6 +29,15 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(proxyURL, forKey: Keys.proxyURL) }
     }
 
+    @Published var customSceneInstruction: String {
+        didSet {
+            defaults.set(
+                CustomSceneInstruction.normalized(customSceneInstruction),
+                forKey: Keys.customSceneInstruction
+            )
+        }
+    }
+
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -43,6 +52,9 @@ final class AppSettings: ObservableObject {
         self.autoPasteEnabled = defaults.bool(forKey: Keys.autoPasteEnabled)
         self.notificationsEnabled = defaults.bool(forKey: Keys.notificationsEnabled)
         self.proxyURL = defaults.string(forKey: Keys.proxyURL) ?? ""
+        self.customSceneInstruction = CustomSceneInstruction.normalized(
+            defaults.string(forKey: Keys.customSceneInstruction) ?? ""
+        )
     }
 
     func update(
@@ -51,7 +63,8 @@ final class AppSettings: ObservableObject {
         model: String,
         autoPasteEnabled: Bool,
         notificationsEnabled: Bool,
-        proxyURL: String
+        proxyURL: String,
+        customSceneInstruction: String
     ) {
         self.connectionMode = connectionMode
         defaultTone = tone
@@ -60,6 +73,7 @@ final class AppSettings: ObservableObject {
         self.autoPasteEnabled = autoPasteEnabled
         self.notificationsEnabled = notificationsEnabled
         self.proxyURL = proxyURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.customSceneInstruction = CustomSceneInstruction.normalized(customSceneInstruction)
     }
 }
 
@@ -71,6 +85,7 @@ private extension AppSettings {
         static let autoPasteEnabled = "autoPasteEnabled"
         static let notificationsEnabled = "notificationsEnabled"
         static let proxyURL = "proxyURL"
+        static let customSceneInstruction = "customSceneInstruction"
     }
 }
 

@@ -123,7 +123,7 @@ final class KeyboardViewController: UIInputViewController {
         if settings.proxyURL.isEmpty || settings.proxyToken.isEmpty {
             updateStatus("Open J-Input iOS and save proxy settings first.", clearReading: true)
         } else {
-            updateStatus("Ready · Tone: \(currentTone.displayName)")
+            updateStatus("Ready · Tone: \(currentTone.displayName)\(sceneStatusSuffix(settings))")
         }
     }
 
@@ -160,7 +160,8 @@ final class KeyboardViewController: UIInputViewController {
             proxyToken: settings.proxyToken,
             text: sourceText,
             tone: currentTone,
-            model: settings.model
+            model: settings.model,
+            customSceneInstruction: settings.customSceneInstruction
         )
 
         Task { [weak self] in
@@ -172,7 +173,7 @@ final class KeyboardViewController: UIInputViewController {
                     self.textDocumentProxy.insertText(result.text)
                     self.lastReadingKana = result.readingKana
                     self.isReadingExpanded = false
-                    self.updateStatus("Inserted · Tone: \(self.currentTone.displayName)")
+                    self.updateStatus("Inserted · Tone: \(self.currentTone.displayName)\(self.sceneStatusSuffix(settings))")
                     self.isConverting = false
                     self.setControlsEnabled(true)
                 }
@@ -224,6 +225,10 @@ final class KeyboardViewController: UIInputViewController {
             isReadingExpanded = false
         }
         renderStatus()
+    }
+
+    private func sceneStatusSuffix(_ settings: SharedKeyboardSettings.StoredSettings) -> String {
+        settings.customSceneInstruction.isEmpty ? "" : " · Scene"
     }
 
     private func renderStatus() {

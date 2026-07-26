@@ -4,7 +4,8 @@ protocol JapaneseTranslationClient {
     func translateToJapanese(
         text: String,
         tone: Tone,
-        glossary: [String: String]
+        glossary: [String: String],
+        customSceneInstruction: String
     ) async throws -> String
 }
 
@@ -14,7 +15,8 @@ struct TranslationService {
     func translateToJapanese(
         text: String,
         tone: Tone,
-        glossary: [String: String] = [:]
+        glossary: [String: String] = [:],
+        customSceneInstruction: String = ""
     ) async throws -> String {
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedText.isEmpty else {
@@ -24,7 +26,8 @@ struct TranslationService {
         return try await client.translateToJapanese(
             text: trimmedText,
             tone: tone,
-            glossary: glossary
+            glossary: glossary,
+            customSceneInstruction: CustomSceneInstruction.normalized(customSceneInstruction)
         )
     }
 }
